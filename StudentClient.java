@@ -1,23 +1,32 @@
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.Scanner;
 
 public class StudentClient {
     public static void main(String[] args) {
-        int id = args.length > 0 ? Integer.parseInt(args[0]) : 101;
-        String name = args.length > 1 ? args[1] : "Ahmad";
-        double score = args.length > 2 ? Double.parseDouble(args[2]) : 95.5;
-        try (Socket socket = new Socket("localhost", 5100);
-             DataOutputStream out = new DataOutputStream(socket.getOutputStream());
-             DataInputStream in = new DataInputStream(socket.getInputStream())) {
-            socket.setSoTimeout(10000);
-            out.writeInt(id);
-            out.writeUTF(name);
-            out.writeDouble(score);
-            out.flush();
-            System.out.println("Status: " + in.readInt());
-            System.out.println("Response: " + in.readUTF());
+        try (Socket socket = new Socket("localhost", 7000);
+             BufferedReader in = new BufferedReader(
+                     new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+             PrintWriter out = new PrintWriter(
+                     new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
+             Scanner keyboard = new Scanner(System.in)) {
+            System.out.println("Commands: ADD|name|email|dept  FIND|id  LIST  UPDATE|id|name|email|dept  DELETE|id  QUIT");
+            while (true) {
+                System.out.print("> ");
+                if (!keyboard.hasNextLine()) break;
+                String command = keyboard.nextLine();
+                out.println(command);
+                if (command.equalsIgnoreCase("QUIT")) break;
+                String line;
+                while ((line = in.readLine()) != null && !line.equals("END")) System.out.println(line);
+                if (line == null) {
+                    System.out.println("Server disconnected.");
+                    break;
+                }
+            }
         } catch (IOException e) {
-            System.err.println("Client error: " + e.getMessage());
+            System.out.println("Cannot reach server: " + e.getMessage());
         }
     }
 }
